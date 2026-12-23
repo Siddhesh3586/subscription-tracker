@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renewly — Subscription Tracker | Har renewal, time pe yaad</title>
+<meta name="description" content="Renewly tracks every subscription in one place: monthly burn, yearly cost, upcoming renewals, unused-plan savings and a budget meter. Private, in-browser, no login.">
+<meta property="og:title" content="Renewly — Subscription Tracker">
+<meta property="og:description" content="Har renewal, time pe yaad. Monthly burn, renewal queue aur bhoole hue plans ki bachat — ek hi jagah.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c1917'/%3E%3Cpath d='M46 22a15 15 0 1 0 3 10' fill='none' stroke='%23f59e0b' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M50 12v12H38' fill='none' stroke='%23f59e0b' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="Renewly home"><span class="brand-mark" aria-hidden="true">↻</span> Renewly</a>
+  <div class="top-actions">
+    <span class="pill" id="samplePill">Sample data · apna add karte hi hat jayega</span>
+    <button class="btn ghost" id="copyBtn" type="button">Summary copy</button>
+    <button class="btn ghost" id="csvBtn" type="button">CSV ↓</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero reveal">
+    <p class="eyebrow">SUBSCRIPTION TRACKER</p>
+    <h1>Har renewal,<br><em>time pe yaad.</em></h1>
+    <p class="sub">OTT, music, cloud, gym, apps — sab plans ek jagah. Monthly kitna ja raha hai, agla paisa kab katega, aur kaun sa plan bhool ke paisa kha raha hai — sab saaf dikhega.</p>
+    <div class="stats" aria-label="Subscription summary">
+      <div class="stat hero-stat"><span>Monthly burn</span><b id="statMonthly">₹0</b><small>active plans ka monthly hisaab</small></div>
+      <div class="stat"><span>Yearly cost</span><b id="statYearly">₹0</b><small>saal bhar ka andaaz</small></div>
+      <div class="stat"><span>Active plans</span><b id="statActive">0</b><small id="statPaused">0 paused</small></div>
+      <div class="stat"><span>Agale 30 din</span><b id="statDue">₹0</b><small id="statDueCount">0 renewals due</small></div>
+    </div>
+    <div class="budget card">
+      <div class="budget-head">
+        <div><h2>Monthly budget meter</h2><p id="budgetText">Budget set karo, meter batayega limit ke andar ho ya bahar.</p></div>
+        <label class="budget-input">Cap ₹<input id="budgetCap" type="number" min="100" step="100" inputmode="numeric" aria-label="Monthly subscription budget cap in rupees"></label>
+      </div>
+      <div class="meter" role="progressbar" aria-label="Monthly subscription spend against budget" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budgetMeter"><div class="meter-fill" id="budgetFill"></div></div>
+      <p class="budget-note" id="budgetNote"></p>
+    </div>
+  </section>
+
+  <div class="layout">
+    <section class="panel reveal" aria-labelledby="listTitle">
+      <div class="panel-head">
+        <div><h2 id="listTitle">Mere subscriptions</h2><p id="listMeta">—</p></div>
+        <select id="sortSel" aria-label="Sort subscriptions">
+          <option value="date">Pehle due hone wala</option>
+          <option value="monthly">Monthly cost: zyada pehle</option>
+          <option value="amount">Amount: zyada pehle</option>
+          <option value="name">Naam A–Z</option>
+        </select>
+      </div>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Search karo — Netflix, gym, cloud…" aria-label="Search subscriptions"></label>
+      <div class="chips" role="group" aria-label="Filter subscriptions">
+        <button class="chip on" type="button" data-filter="all" aria-pressed="true">Sab</button>
+        <button class="chip" type="button" data-filter="active" aria-pressed="false">Active</button>
+        <button class="chip" type="button" data-filter="soon" aria-pressed="false">7 din mein due</button>
+        <button class="chip" type="button" data-filter="unused" aria-pressed="false">Bhool gaya</button>
+        <button class="chip" type="button" data-filter="paused" aria-pressed="false">Paused</button>
+      </div>
+      <div id="subList" class="sub-list"></div>
+      <div id="emptyState" class="empty" hidden>
+        <div class="empty-icon" aria-hidden="true">↻</div>
+        <h3>Kuch nahi mila</h3>
+        <p>Search ya filter badal ke dekho — ya naya subscription add karo.</p>
+        <button class="btn primary" id="emptyAddBtn" type="button">+ Subscription add karo</button>
+      </div>
+      <div class="list-foot">
+        <button class="btn ghost" id="sampleBtn" type="button">Sample data wapas lao</button>
+        <button class="btn ghost danger" id="clearBtn" type="button">Sab clear karo</button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel reveal" aria-labelledby="formTitle">
+        <h2 id="formTitle">Naya subscription</h2>
+        <p class="panel-sub">Auto-debit se pehle yaad rahe, isliye yahan note karo.</p>
+        <form id="subForm" novalidate>
+          <label>Naam<input id="fName" type="text" maxlength="48" placeholder="e.g. Music app, Gym, Cloud storage" autocomplete="off"></label>
+          <div class="two">
+            <label>Amount ₹<input id="fAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="499"></label>
+            <label>Billing cycle
+              <select id="fCycle">
+                <option value="weekly">Weekly</option>
+                <option value="monthly" selected>Monthly</option>
+                <option value="quarterly">Quarterly (3 mahine)</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </label>
+          </div>
+          <div class="two">
+            <label>Agli renewal date<input id="fDate" type="date"></label>
+            <label>Category
+              <select id="fCategory">
+                <option>Entertainment</option><option>Music</option><option>Work</option>
+                <option>Storage</option><option>Health</option><option>Gaming</option>
+                <option>News</option><option>Utilities</option><option>Other</option>
+              </select>
+            </label>
+          </div>
+          <div class="two">
+            <label>Kitna use hota hai?
+              <select id="fUsage">
+                <option value="daily">Roz use hota hai</option>
+                <option value="weekly" selected>Hafte mein kuch baar</option>
+                <option value="rare">Kabhi kabhi</option>
+                <option value="forgotten">Bhool hi gaya tha</option>
+              </select>
+            </label>
+            <label>Payment
+              <select id="fPayment"><option>UPI AutoPay</option><option>Card</option><option>Net banking</option><option>Wallet</option><option>Cash</option></select>
+            </label>
+          </div>
+          <p class="form-error" id="formError" role="alert" hidden></p>
+          <div class="form-actions">
+            <button class="btn primary sheen" id="saveBtn" type="submit">+ Add karo</button>
+            <button class="btn ghost" id="cancelEditBtn" type="button" hidden>Cancel</button>
+          </div>
+        </form>
+        <div class="presets">
+          <p>Quick add:</p>
+          <div class="preset-row" id="presetRow"></div>
+        </div>
+      </section>
+
+      <section class="panel reveal" aria-labelledby="upcomingTitle">
+        <h2 id="upcomingTitle">Aane wale renewals</h2>
+        <p class="panel-sub">Date ke hisaab se, sabse pehle wala upar.</p>
+        <ol id="upcomingList" class="upcoming"></ol>
+      </section>
+
+      <section class="panel reveal" aria-labelledby="insightTitle">
+        <h2 id="insightTitle">Bachat insight</h2>
+        <div id="savingsBox" class="savings"></div>
+        <h3 class="mini-title">Category-wise monthly kharcha</h3>
+        <div id="catBars" class="cat-bars"></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="reveal">
+    <p><strong>Renewly</strong> — data sirf tumhare browser mein (localStorage), koi login nahi, koi server nahi. Sample plans aur daam sirf demo ke liye hain — apne asli plans add karo, sample apne aap hat jayega.</p>
+  </footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="script.js"></script>
+</body>
+</html>
